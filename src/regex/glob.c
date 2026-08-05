@@ -269,8 +269,19 @@ int glob(const char *restrict pat, int flags, int (*errfunc)(const char *path, i
 			return GLOB_NOMATCH;
 	}
 
+	/* offs is caller-controlled with GLOB_DOOFFS, so it needs an
+	 * explicit guard. gl_pathc was bounded by this same check on the
+	 * call that produced it, and cnt live match allocations cannot
+	 * reach lim, so the sum below cannot wrap. */
+	size_t lim = -1/sizeof(char *)/2;
+	size_t n = offs + g->gl_pathc + cnt + 1;
+	if (offs >= lim || n > lim) {
+		freelist(&head);
+		return GLOB_NOSPACE;
+	}
+
 	if (flags & GLOB_APPEND) {
-		char **pathv = realloc(g->gl_pathv, (offs + g->gl_pathc + cnt + 1) * sizeof(char *));
+		char **pathv = realloc(g->gl_pathv, n * sizeof(char *));
 		if (!pathv) {
 			freelist(&head);
 			return GLOB_NOSPACE;
@@ -278,7 +289,7 @@ int glob(const char *restrict pat, int flags, int (*errfunc)(const char *path, i
 		g->gl_pathv = pathv;
 		offs += g->gl_pathc;
 	} else {
-		g->gl_pathv = malloc((offs + cnt + 1) * sizeof(char *));
+		g->gl_pathv = malloc(n * sizeof(char *));
 		if (!g->gl_pathv) {
 			freelist(&head);
 			return GLOB_NOSPACE;
