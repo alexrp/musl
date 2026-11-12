@@ -672,6 +672,15 @@ static inline int ascii_is_unsafe(unsigned char ch)
 	return !ch || ch == '\n' || ch == ':';
 }
 
+/*
+ * We only allow noncanonical salt characters for checking existing
+ * hashes, not producing new ones.
+ */
+static inline int ascii_is_noncanonical(unsigned char ch)
+{
+	return ch!='.' && ch!='/' && (ch|32)-'a'>=26U && ch-'0'>=10U;
+}
+
 static uint32_t setup_salt(uint32_t salt)
 {
 	uint32_t obit, saltbit, saltbits;
@@ -978,6 +987,25 @@ static char *_crypt_extended_r_uut(const char *_key, const char *_setting, char 
 	*p++ = ascii64[l & 0x3f];
 	*p = 0;
 
+	/*
+	 * Fail non-canonically-encoded salts unless the entire
+	 * matching hash was passed as setting.
+	 */
+	if (output[0] != _PASSWORD_EFMT1 &&
+	    (ascii_is_noncanonical(output[0]) ||
+	     ascii_is_noncanonical(output[1]))) {
+		if (strlen(_setting) != 13) return NULL;
+		/*
+		 * Intended as constant-time to avoid disclosing length
+		 * of partial hash match, which may be sensitive for DES.
+		 * In any case, only executed for non-canonical salts.
+		 */
+		unsigned sum = 0;
+		for (i = 0; i < 13; i++)
+			sum += (output[i] - _setting[i]) & 255;
+		if (sum) return NULL;
+	}
+
 	return output;
 }
 
@@ -992,8 +1020,8 @@ char *__crypt_des(const char *key, const char *setting, char *output)
 	const char *p;
 
 	if (*setting != _PASSWORD_EFMT1) {
-		test_setting = "\x80x";
-		test_hash = "\x80x22/wK52ZKGA";
+		test_setting = "Gx";
+		test_hash = "Gx22/wK52ZKGA";
 	}
 
 	/*
