@@ -9,6 +9,8 @@ longjmp:
 	bne 1f
 	move.l #1,%d0
 1:	movem.l (%a0),%d2-%d7/%a2-%a7
+#if __HAVE_68881__
 	fmovem.x 52(%a0),%fp2-%fp7
+#endif
 	move.l 48(%a0),(%sp)
 	rts

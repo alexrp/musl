@@ -13,6 +13,8 @@ setjmp:
 	movea.l 4(%sp),%a0
 	movem.l %d2-%d7/%a2-%a7,(%a0)
 	move.l (%sp),48(%a0)
+#if __HAVE_68881__
 	fmovem.x %fp2-%fp7,52(%a0)
+#endif
 	clr.l %d0
 	rts
