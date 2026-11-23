@@ -71,7 +71,7 @@ ssize_t getdelim(char **restrict s, size_t *restrict n, int delim, FILE *restric
 		/* If the byte read by getc won't fit without growing the
 		 * output buffer, push it back for next iteration. */
 		if (i+1 >= *n) *--f->rpos = c;
-		else if (((*s)[i++] = c) == delim) break;
+		else if ((*s)[i++] = c, c == delim) break;
 	}
 	(*s)[i] = 0;
 
