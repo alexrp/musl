@@ -14,7 +14,7 @@
 
 static long xatol(char **s)
 {
-	long x;
+	unsigned long x;
 	if (**s == ':' || **s == '\n') return -1;
 	for (x=0; **s-'0'<10U; ++*s) x=10*x+(**s-'0');
 	return x;
