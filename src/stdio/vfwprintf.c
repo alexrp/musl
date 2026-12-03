@@ -146,7 +146,7 @@ static int getint(wchar_t **s) {
 static const char sizeprefix['y'-'a'] = {
 ['a'-'a']='L', ['e'-'a']='L', ['f'-'a']='L', ['g'-'a']='L',
 ['d'-'a']='j', ['i'-'a']='j', ['o'-'a']='j', ['u'-'a']='j', ['x'-'a']='j',
-['p'-'a']='j'
+['p'-'a']=0
 };
 
 static int wprintf_core(FILE *f, const wchar_t *fmt, va_list *ap, union arg *nl_arg, int *nl_type)
@@ -312,20 +312,23 @@ static int wprintf_core(FILE *f, const wchar_t *fmt, va_list *ap, union arg *nl_
 		}
 
 		if (xp && p<0) goto overflow;
-		snprintf(charfmt, sizeof charfmt, "%%%s%s%s%s%s*.*%c%c",
+		snprintf(charfmt, sizeof charfmt, "%%%s%s%s%s%s*.*%s%c",
 			"#"+!(fl & ALT_FORM),
 			"+"+!(fl & MARK_POS),
 			"-"+!(fl & LEFT_ADJ),
 			" "+!(fl & PAD_POS),
 			"0"+!(fl & ZERO_PAD),
-			sizeprefix[(t|32)-'a'], t);
+			(char[2]){sizeprefix[(t|32)-'a']}, t);
 
 		switch (t|32) {
 		case 'a': case 'e': case 'f': case 'g':
 			l = fprintf(f, charfmt, w, p, arg.f);
 			break;
-		case 'd': case 'i': case 'o': case 'u': case 'x': case 'p':
+		case 'd': case 'i': case 'o': case 'u': case 'x':
 			l = fprintf(f, charfmt, w, p, arg.i);
+			break;
+		case 'p':
+			l = fprintf(f, charfmt, w, p, (void *)(uintptr_t)arg.i);
 			break;
 		}
 	}
