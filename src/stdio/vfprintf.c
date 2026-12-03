@@ -492,6 +492,7 @@ static int printf_core(FILE *f, const char *fmt, va_list *ap, union arg *nl_arg,
 		/* Read precision */
 		if (*s=='.' && s[1]=='*') {
 			if (isdigit(s[2]) && s[3]=='$') {
+				l10n=1;
 				if (!f) nl_type[s[2]-'0'] = INT, p = 0;
 				else p = nl_arg[s[2]-'0'].i;
 				s+=4;
