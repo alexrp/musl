@@ -247,7 +247,9 @@ static inline void a_or_l(volatile void *p, long v)
 #define a_crash a_crash
 static inline void a_crash()
 {
-	*(volatile char *)0=0;
+	volatile char *p = 0;
+	__asm__("" : "+r"(p) : : "memory");
+	*p=0;
 }
 #endif
 
